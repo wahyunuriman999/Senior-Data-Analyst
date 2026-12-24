@@ -18,3 +18,19 @@ jobs:
           curl -fsSL --retry 3 https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js -o "$RUNNER_TEMP/echarts.min.js"
           python tools/apex/apex_generate.py --demo sales --echarts "$RUNNER_TEMP/echarts.min.js" --out sales.html
           python validator/apex_validate.py sales.html
+
+      - name: Assemble offline dashboard kit
+        run: |
+          mkdir -p kit/tools/apex/vendor kit/validator
+          cp tools/apex/*.py tools/apex/*.js tools/apex/README.md kit/tools/apex/
+          cp "$RUNNER_TEMP/echarts.min.js" kit/tools/apex/vendor/
+          cp validator/apex_validate.py kit/validator/
+          cp sales.html kit/
+          cd kit
+          printf 'period,dim1,dim2,units,revenue,cost\n2026-01,Jakarta,Oat,2,100.75,60.5\n2026-02,Jakarta,Oat,4,202,120\n' > example.csv
+          python tools/apex/apex_generate.py --csv example.csv --out example.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apex-dashboard-kit
+          path: kit/
+          if-no-files-found: error
