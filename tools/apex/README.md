@@ -18,6 +18,7 @@ curl -sSL -o tools/apex/vendor/echarts.min.js \
   https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js
 
 # 2a. Synthetic demo (10 domains):
+python3 -m pip install numpy  # only needed for synthetic demos
 python3 tools/apex/apex_generate.py --demo sales --out sales.html
 python3 tools/apex/apex_generate.py --list-domains   # finance sales marketing
                                                      # logistics product hr
@@ -31,6 +32,8 @@ python3 validator/apex_validate.py out.html   # expect 16/16
 ```
 
 ## CSV schema
+
+Missing values in required fields, non-finite numbers, fractional units and extra fields stop generation. Monetary values can include decimals. Check the reported line before regenerating.
 
 `period,dim1,dim2,units,revenue,cost[,discount]`
 

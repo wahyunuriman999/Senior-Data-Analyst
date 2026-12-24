@@ -23,7 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from build_page import build  # noqa: E402
-import demo_data  # noqa: E402
+
 
 with open(os.path.join(HERE, "dashboard.tpl.js"), encoding="utf-8") as f:
     APP_JS = f.read()
@@ -123,6 +123,8 @@ def main():
     ap.add_argument("--echarts", help="path to echarts.min.js")
     a = ap.parse_args()
 
+    if a.demo or a.list_domains:
+        import demo_data
     if a.list_domains:
         print("\n".join(demo_data.list_domains()))
         return 0

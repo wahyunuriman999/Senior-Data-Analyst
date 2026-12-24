@@ -11,4 +11,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m unittest discover -s proof/runners -p 'test_*.py' -v
+      - run: python -m pip install numpy
       - run: python tools/apex/apex_generate.py --list-domains
+      - name: Render and validate a complete sales dashboard
+        run: |
+          curl -fsSL --retry 3 https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js -o "$RUNNER_TEMP/echarts.min.js"
+          python tools/apex/apex_generate.py --demo sales --echarts "$RUNNER_TEMP/echarts.min.js" --out sales.html
+          python validator/apex_validate.py sales.html
