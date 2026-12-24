@@ -109,6 +109,11 @@ def esc(s):
             .replace(">", "&gt;").replace('"', "&quot;"))
 
 
+def inline_json(value):
+    payload = json.dumps(value, separators=(",", ":"), allow_nan=False)
+    return payload.replace("<", "\\u003c")
+
+
 def build(rows, cohorts, cfg, echarts_js, app_js):
     d1l = esc(cfg["dim1"]["label"])
     d2l = esc(cfg["dim2"]["label"])
@@ -241,10 +246,10 @@ def build(rows, cohorts, cfg, echarts_js, app_js):
 {echarts_js}
 </script>
 <script>
-window.APEX_DATA = {json.dumps(data_payload, separators=(",", ":"))};
+window.APEX_DATA = {inline_json(data_payload)};
 </script>
 <script>
-window.APEX_CFG = {json.dumps(cfg, separators=(",", ":"), ensure_ascii=False)};
+window.APEX_CFG = {inline_json(cfg)};
 </script>
 <script>
 {app_js}

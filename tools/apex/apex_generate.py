@@ -15,6 +15,7 @@ Validate with: python3 validator/apex_validate.py <out.html>
 """
 import argparse
 import csv
+from decimal import Decimal, InvalidOperation
 import json
 import os
 import sys
@@ -50,6 +51,17 @@ def resolve_echarts(path):
     sys.exit(2)
 
 
+def number(raw, integer=False):
+    value = Decimal(raw)
+    if not value.is_finite() or abs(value) > 9007199254740991:
+        raise ValueError("number outside dashboard range")
+    if value == value.to_integral_value():
+        return int(value)
+    if integer:
+        raise ValueError("units must be whole numbers")
+    return float(value)
+
+
 def rows_from_csv(path):
     rows = []
     with open(path, newline="", encoding="utf-8-sig") as f:
@@ -59,20 +71,25 @@ def rows_from_csv(path):
         if missing:
             sys.stderr.write(f"CSV missing columns: {sorted(missing)}\n")
             sys.exit(2)
-        for i, r in enumerate(rdr, 1):
+        if len(set(rdr.fieldnames)) != len(rdr.fieldnames):
+            sys.exit("CSV contains duplicate column names")
+        for r in rdr:
             try:
+                if None in r or any(not (r.get(k) or "").strip() for k in need):
+                    raise ValueError("missing required field or extra column")
                 rows.append({
                     "kota": r["dim1"].strip(), "kategori": r["dim2"].strip(),
                     "bulan": r["period"].strip(),
-                    "units": int(float(r["units"])), "omzet": int(float(r["revenue"])),
-                    "cogs": int(float(r["cost"])),
-                    "diskon_pct": round(float(r.get("discount") or 0), 1),
+                    "units": number(r["units"], integer=True), "omzet": number(r["revenue"]),
+                    "cogs": number(r["cost"]),
+                    "diskon_pct": number(r.get("discount") or "0"),
                     # NOTE (v3, F-03): tidak ada lagi `aov_list` per-baris.
                     # AOV = Σ revenue / Σ units, dihitung ulang dari grain di
                     # dashboard.tpl.js. Field per-baris mengundang AVG yang salah.
                 })
-            except (ValueError, KeyError) as e:
-                sys.stderr.write(f"CSV row {i}: bad value ({e}) — skipped\n")
+            except (ValueError, InvalidOperation) as e:
+                sys.stderr.write(f"CSV line {rdr.line_num}: {e}\n")
+                sys.exit(2)
     if not rows:
         sys.stderr.write("CSV produced no valid rows\n")
         sys.exit(2)
